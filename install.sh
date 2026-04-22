@@ -21,8 +21,11 @@ GITHUB_REPO="omarchy-wireguard-vpn-toggle"
 GITHUB_BRANCH="main"
 
 # Runtime configuration
+WAYBAR_WGVPN_SELECTOR="custom-wgvpn"
+WAYBAR_WGVPN_MODULE_NAME="custom/wgvpn"
 WAYBAR_CONFIG_DIR="${HOME}/.config/waybar"
 SCRIPTS_DIR="${WAYBAR_CONFIG_DIR}/scripts"
+WGVPN_SCRIPTS_DIR="${SCRIPTS_DIR}/wgvpn-toggle"
 VPN_CONFIGS_PATH="/etc/wireguard"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" 2>/dev/null && pwd || echo "/tmp")"
 REPO_SCRIPTS_DIR="${SCRIPT_DIR}/scripts"
@@ -227,6 +230,12 @@ create_waybar_directory() {
     mkdir -p "${SCRIPTS_DIR}"
     print_success "Created ${SCRIPTS_DIR}"
   fi
+
+  if [[ ! -d "${WGVPN_SCRIPTS_DIR}" ]]; then
+    print_info "Creating Waybar VPN scripts directory..."
+    mkdir -p "${WGVPN_SCRIPTS_DIR}"
+    print_success "Created ${WGVPN_SCRIPTS_DIR}"
+  fi
 }
 
 verify_repo_scripts() {
@@ -244,8 +253,8 @@ install_scripts() {
   
   for script in "${scripts[@]}"; do
     if [[ -f "${REPO_SCRIPTS_DIR}/${script}" ]]; then
-      cp "${REPO_SCRIPTS_DIR}/${script}" "${SCRIPTS_DIR}/"
-      chmod +x "${SCRIPTS_DIR}/${script}"
+      cp "${REPO_SCRIPTS_DIR}/${script}" "${WGVPN_SCRIPTS_DIR}/"
+      chmod +x "${WGVPN_SCRIPTS_DIR}/${script}"
       print_success "Installed ${script}"
     else
       print_error "Script not found: ${REPO_SCRIPTS_DIR}/${script}"
@@ -255,15 +264,15 @@ install_scripts() {
 }
 
 create_vpn_config() {
-  if [[ ! -f "${SCRIPTS_DIR}/vpn.conf" ]]; then
+  if [[ ! -f "${WGVPN_SCRIPTS_DIR}/vpn.conf" ]]; then
     local first_config
     first_config=$(find "${VPN_CONFIGS_PATH}" -maxdepth 1 -name "*.conf" 2>/dev/null | head -n 1 | xargs -n 1 basename -s .conf 2>/dev/null || echo "")
     
     if [[ -n "${first_config}" ]]; then
-      echo "VPN_NAME=\"${first_config}\"" > "${SCRIPTS_DIR}/vpn.conf"
+      echo "VPN_NAME=\"${first_config}\"" > "${WGVPN_SCRIPTS_DIR}/vpn.conf"
       print_success "Created vpn.conf with default: ${first_config}"
     else
-      echo "VPN_NAME=\"wg0\"" > "${SCRIPTS_DIR}/vpn.conf"
+      echo "VPN_NAME=\"wg0\"" > "${WGVPN_SCRIPTS_DIR}/vpn.conf"
       print_warning "Created vpn.conf with placeholder. Update it with your VPN config name."
     fi
   else
@@ -288,21 +297,21 @@ update_waybar_config() {
   cp "${config_file}" "${backup_file}"
   print_success "Backed up existing config to ${backup_file}"
 
-  # Check if custom/vpn already exists
-  if jq -e '.["custom/vpn"]' "${config_file}" &>/dev/null; then
-    print_info "custom/vpn already present in Waybar config"
+  # Check if the configured module already exists
+  if jq -e --arg module_name "${WAYBAR_WGVPN_MODULE_NAME}" '.[ $module_name ]' "${config_file}" &>/dev/null; then
+    print_info "${WAYBAR_WGVPN_MODULE_NAME} already present in Waybar config"
     return 0
   fi
 
-  # Add custom/vpn to modules-right after network
+  # Add the configured module to modules-right after network
   if jq -e '.["modules-right"]' "${config_file}" &>/dev/null; then
-    # Find network and insert custom/vpn right after it, preserving order
-    jq '.["modules-right"] = (
+    # Find network and insert the configured module right after it, preserving order
+    jq --arg module_name "${WAYBAR_WGVPN_MODULE_NAME}" '.["modules-right"] = (
       .["modules-right"] | 
       to_entries | 
       map(
         if .value == "network" then 
-          [., {"key": (.key + 0.5), "value": "custom/vpn"}]
+          [., {"key": (.key + 0.5), "value": $module_name}]
         else 
           .
         end
@@ -312,14 +321,16 @@ update_waybar_config() {
       map(.value)
     )' "${config_file}" > "${config_file}.tmp"
     mv "${config_file}.tmp" "${config_file}"
-    print_success "Added custom/vpn to modules-right after network"
+    print_success "Added ${WAYBAR_WGVPN_MODULE_NAME} to modules-right after network"
   else
     print_warning "Could not find modules-right in config"
   fi
 
-  # Add custom/vpn module definition
-  jq '. += {
-    "custom/vpn": {
+  # Add the configured module definition
+  jq \
+    --arg module_name "${WAYBAR_WGVPN_MODULE_NAME}" \
+    --arg scripts_dir "${WGVPN_SCRIPTS_DIR}" '. += {
+    ($module_name): {
       "format": "{icon}",
       "format-icons": {
         "default": "",
@@ -329,15 +340,15 @@ update_waybar_config() {
       },
       "interval": 3,
       "return-type": "json",
-      "exec": "$HOME/.config/waybar/scripts/vpn-status.sh",
-      "on-click": "$HOME/.config/waybar/scripts/vpn-toggle.sh",
-      "on-click-right": "omarchy-launch-floating-terminal-with-presentation $HOME/.config/waybar/scripts/vpn-select.sh",
+      "exec": ($scripts_dir + "/vpn-status.sh"),
+      "on-click": ($scripts_dir + "/vpn-toggle.sh"),
+      "on-click-right": ("omarchy-launch-floating-terminal-with-presentation " + $scripts_dir + "/vpn-select.sh"),
       "signal": 8
     }
   }' "${config_file}" > "${config_file}.tmp"
   
   mv "${config_file}.tmp" "${config_file}"
-  print_success "Added custom/vpn module definition"
+  print_success "Added ${WAYBAR_WGVPN_MODULE_NAME} module definition"
 }
 
 update_waybar_styles() {
@@ -350,12 +361,12 @@ update_waybar_styles() {
     cp "${style_file}" "${backup_file}"
     print_success "Backed up existing style to ${backup_file}"
     
-    # Add #custom-vpn alongside #custom-omarchy
-    if grep -q "#custom-vpn" "${style_file}"; then
-      print_info "#custom-vpn already present in style.css"
+    # Add module selector alongside #custom-omarchy
+    if grep -q "#${WAYBAR_WGVPN_SELECTOR}" "${style_file}"; then
+      print_info "#${WAYBAR_WGVPN_SELECTOR} already present in style.css"
     elif grep -q "#custom-omarchy" "${style_file}"; then
-      sed -i 's/#custom-omarchy/#custom-omarchy,\n#custom-vpn/g' "${style_file}"
-      print_success "Added #custom-vpn to style.css alongside #custom-omarchy"
+      sed -i "s/#custom-omarchy/#custom-omarchy,\\n#${WAYBAR_WGVPN_SELECTOR}/g" "${style_file}"
+      print_success "Added #${WAYBAR_WGVPN_SELECTOR} to style.css alongside #custom-omarchy"
     else
       print_warning "Could not find #custom-omarchy in style.css"
     fi
