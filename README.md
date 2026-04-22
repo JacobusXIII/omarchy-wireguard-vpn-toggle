@@ -99,9 +99,9 @@ Most VPN providers offer WireGuard configuration files. Download them and place 
 The installer will:
 - ✅ Check for required dependencies
 - ✅ Verify WireGuard configurations exist
-- ✅ Install scripts to `~/.config/waybar/scripts/`
-- ✅ Add `custom/vpn` module to Omarchy's Waybar config (after network module)
-- ✅ Add `#custom-vpn` to style.css alongside `#custom-omarchy`
+- ✅ Install scripts to `~/.config/waybar/scripts/wgvpn-toggle/`
+- ✅ Add `custom/wgvpn` module to Omarchy's Waybar config (after network module)
+- ✅ Add `#custom-wgvpn` to style.css alongside `#custom-omarchy`
 - ✅ Optionally configure sudoers for passwordless operation
 
 #### 4. Restart Waybar
@@ -128,24 +128,24 @@ You can also use the scripts directly from the command line:
 
 ```bash
 # Toggle VPN on/off
-~/.config/waybar/scripts/vpn-toggle.sh
+~/.config/waybar/scripts/wgvpn-toggle/vpn-toggle.sh
 
 # Check current status
-~/.config/waybar/scripts/vpn-status.sh
+~/.config/waybar/scripts/wgvpn-toggle/vpn-status.sh
 
 # Select VPN profile
-~/.config/waybar/scripts/vpn-select.sh
+~/.config/waybar/scripts/wgvpn-toggle/vpn-select.sh
 ```
 
 ## Customization
 
 ### Styling
 
-The installer automatically adds `#custom-vpn` to your `style.css` alongside other icons:
+The installer automatically adds `#custom-wgvpn` to your `style.css` alongside other icons:
 
 ```css
 #custom-omarchy,
-#custom-vpn {
+#custom-wgvpn {
   /* Your existing Omarchy icon styles */
 }
 ```
@@ -155,7 +155,7 @@ By default, the VPN icon inherits the same styling as your other custom modules 
 - **Keeping it grouped** with other icons to inherit their styles
 - **Separating it** to apply custom styles only to the VPN icon:
   ```css
-  #custom-vpn {
+  #custom-wgvpn {
     color: #your-color;
     /* Your custom styles */
   }
@@ -194,15 +194,15 @@ omarchy-wireguard-vpn-toggle/
 
 The installer creates/modifies these files:
 
-**In `~/.config/waybar/scripts/`:**
+**In `~/.config/waybar/scripts/wgvpn-toggle/`:**
 - `vpn-status.sh` - Checks VPN connection status (returns JSON with icon state)
 - `vpn-toggle.sh` - Toggles VPN on/off
 - `vpn-select.sh` - Interactive VPN profile selector
 - `vpn.conf` - Stores currently selected VPN configuration
 
 **In `~/.config/waybar/`:**
-- `config.jsonc` or `config` - Waybar config (adds custom/vpn module with format-icons)
-- `style.css` - Waybar styles (adds #custom-vpn alongside #custom-omarchy)
+- `config.jsonc` or `config` - Waybar config (adds custom/wgvpn module with format-icons)
+- `style.css` - Waybar styles (adds #custom-wgvpn alongside #custom-omarchy)
 - `*.backup.YYYYMMDD-HHMMSS` - Timestamped backups of modified files
 
 ## Troubleshooting
@@ -226,7 +226,7 @@ If you're prompted for a password when toggling VPN:
 
 2. **Ensure scripts are executable:**
    ```bash
-   chmod +x ~/.config/waybar/scripts/vpn-*.sh
+   chmod +x ~/.config/waybar/scripts/wgvpn-toggle/vpn-*.sh
    ```
 
 3. **Check Waybar logs:**
@@ -236,7 +236,7 @@ If you're prompted for a password when toggling VPN:
 
 4. **Verify scripts exist:**
    ```bash
-   ls -lh ~/.config/waybar/scripts/vpn-*.sh
+   ls -lh ~/.config/waybar/scripts/wgvpn-toggle/vpn-*.sh
    ```
 
 ### "No WireGuard configurations found"
@@ -271,9 +271,9 @@ Check for errors in the output.
 All scripts follow strict bash practices. If you modify them, validate syntax:
 
 ```bash
-bash -n ~/.config/waybar/scripts/vpn-status.sh
-bash -n ~/.config/waybar/scripts/vpn-toggle.sh
-bash -n ~/.config/waybar/scripts/vpn-select.sh
+bash -n ~/.config/waybar/scripts/wgvpn-toggle/vpn-status.sh
+bash -n ~/.config/waybar/scripts/wgvpn-toggle/vpn-toggle.sh
+bash -n ~/.config/waybar/scripts/wgvpn-toggle/vpn-select.sh
 ```
 
 ## Security Considerations
@@ -303,16 +303,16 @@ To remove the VPN toggle:
 
 1. **Remove the scripts:**
    ```bash
-   rm -rf ~/.config/waybar/scripts
+   rm -rf ~/.config/waybar/scripts/wgvpn-toggle
    ```
 
 2. **Remove from Waybar config:**
-   - Delete `"custom/vpn"` from `modules-right` array
-   - Delete the `"custom/vpn"` configuration block
+   - Delete `"custom/wgvpn"` from `modules-right` array
+   - Delete the `"custom/wgvpn"` configuration block
    - (Or restore from timestamped backup: `~/.config/waybar/config.jsonc.backup.YYYYMMDD-HHMMSS`)
 
 3. **Remove from `~/.config/waybar/style.css`:**
-   - Remove `#custom-vpn,` from the line with `#custom-omarchy`
+   - Remove `#custom-wgvpn,` from the line with `#custom-omarchy`
    - (Or restore from timestamped backup: `~/.config/waybar/style.css.backup.YYYYMMDD-HHMMSS`)
 
 4. **Remove sudoers rule:**
