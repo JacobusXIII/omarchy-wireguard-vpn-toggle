@@ -21,7 +21,7 @@ GITHUB_REPO="omarchy-wireguard-vpn-toggle"
 GITHUB_BRANCH="main"
 
 # Runtime configuration
-WAYBAR_WGVPN_SELECTOR="#custom-wgvpn"
+WAYBAR_WGVPN_SELECTOR="custom-wgvpn"
 WAYBAR_WGVPN_MODULE_NAME="custom/wgvpn"
 WAYBAR_CONFIG_DIR="${HOME}/.config/waybar"
 SCRIPTS_DIR="${WAYBAR_CONFIG_DIR}/scripts"
